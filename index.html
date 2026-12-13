@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scratch & Reveal</title>
+<meta name="claude:search" content="A digital scratch-off reveal card maker for phones. The sender picks an occasion and one of five illustrated designs, edits the hidden message and gets a link; the recipient scratches a foil circle with a finger to uncover the surprise, followed by confetti. Like a lottery scratch ticket for baby announcements, gender reveals and bridesmaid proposals.">
+<meta name="theme-color" content="#fff4ec">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Dancing+Script:wght@700&family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Nunito:wght@600;800&family=Shrikhand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff4ec;--ink:#3b2420;--soft:#8a6a60;--line:#f1d9cb;--acc:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ff{font-family:Fraunces,Georgia,serif}.fb{font-family:'Baloo 2',system-ui,sans-serif}.fs{font-family:Shrikhand,Georgia,serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1120px;margin:0 auto;padding:18px 16px 0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top h1{font-family:Fraunces,serif;font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0}
+.top p{margin:0;color:var(--soft)}
+body.rcp .top,body.rcp .panel{display:none}
+</style>
+<header class="top"><h1>Create your scratch card</h1><p>Pick a design, write your surprise, send the link.</p></header>
+
+<style>
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.wrap{grid-template-columns:minmax(0,1fr) 420px;align-items:start}.stage{position:sticky;top:16px}}
+body.rcp .wrap{grid-template-columns:minmax(0,1fr);min-height:100svh;align-content:center;padding-top:16px}
+.stage{display:grid;justify-items:center;gap:12px}
+.card{width:min(100%,400px);aspect-ratio:5/8;position:relative;border-radius:26px;overflow:hidden;container-type:inline-size;box-shadow:0 24px 50px -22px rgba(60,20,10,.45);background:var(--c-bg);color:var(--c-ink)}
+body.rcp .card{width:min(92vw,440px,calc((100svh - 120px)*.625))}
+.card>svg{position:absolute;inset:0;width:100%;height:100%}
+.in{position:absolute;inset:19% 8% 16%;display:grid;align-content:center;justify-items:center;text-align:center;gap:2.2cqw}
+.kick{margin:0;font:800 3.8cqw/1.2 Nunito,sans-serif;color:var(--c-acc)}
+.head{margin:0;font-size:7.4cqw;line-height:1.06;overflow-wrap:anywhere}
+.field{position:relative;width:56cqw;aspect-ratio:1;border-radius:50%;background:var(--c-circ);display:grid;place-items:center;padding:6cqw;margin:1cqw 0}
+.hid{display:grid;gap:1.5cqw;justify-items:center}
+.rev{margin:0;line-height:1.02;color:var(--c-acc);overflow-wrap:anywhere}
+.sub{margin:0;font:800 3.6cqw/1.25 Nunito,sans-serif}
+.field canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:grab;transition:opacity .7s}
+.field.done canvas{opacity:0;pointer-events:none}
+.field.done .hid{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.5)}to{transform:scale(1)}}
+.sig{margin:0;font:700 6cqw/1.1 'Dancing Script',cursive}
+.hint{margin:0;color:var(--soft);font-weight:700;font-size:15px;text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{border:0;border-radius:999px;padding:12px 22px;min-height:44px;font-weight:800;cursor:pointer;background:var(--ink);color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.mine{font-size:14px;color:var(--soft)}
+.mine a{color:inherit}
+body:not(.rcp) .rcpOnly{display:none}
+body.rcp:not(.fromEd) .edOnly{display:none}
+body:not(.rcp) .edOnly{display:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+</style>
+<main class="wrap">
+<section class="stage" aria-label="Card">
+<div class="card" id="card">
+<svg id="art" viewBox="0 0 400 640" aria-hidden="true"></svg>
+<div class="in">
+<p class="kick" id="kick"></p>
+<h2 class="head" id="head"></h2>
+<div class="field" id="field">
+<div class="hid"><p class="rev" id="rev"></p><p class="sub" id="sub"></p></div>
+<canvas id="foil" aria-label="Scratch with your finger to reveal"></canvas>
+</div>
+<p class="sig" id="sig"></p>
+</div>
+</div>
+<p class="hint" id="hint">Scratch the circle with your finger</p>
+<div class="row">
+<button class="btn ghost" id="again" type="button">Scratch again</button>
+<button class="btn ghost edOnly" id="back" type="button">Back to editor</button>
+</div>
+<p class="mine rcpOnly">Want to make your own? <a href="https://www.etsy.com/shop/RaCraftDesigns">RaCraftDesigns on Etsy</a></p>
+</section>
+
+<style>
+.panel{background:#fff;border-radius:24px;padding:20px;display:grid;gap:18px}
+.panel h3{margin:0 0 8px;font:800 15px/1.2 Nunito,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:0;box-shadow:inset 0 0 0 2px var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:800;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+.thumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.thumbs button{border:0;padding:0;background:none;cursor:pointer;display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--soft);text-align:center}
+.mini{aspect-ratio:5/8;border-radius:10px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mini i{position:absolute;left:22%;right:22%;top:38%;aspect-ratio:1;border-radius:50%}
+.thumbs button[aria-pressed=true] .mini{outline:3px solid var(--ink);outline-offset:2px}
+.thumbs button[aria-pressed=true]{color:var(--ink)}
+label{display:grid;gap:4px;font-weight:800;font-size:14px}
+label small{font-weight:600;color:var(--soft)}
+input[type=text]{font-size:16px;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;width:100%}
+.fields{display:grid;gap:12px}
+#gwrap[hidden]{display:none}
+.out{display:grid;gap:10px;background:var(--bg);border-radius:16px;padding:14px}
+.out[hidden]{display:none}
+.out input{font-size:14px}
+.ok{margin:0;font-weight:800;color:#2f8f5a;font-size:14px;min-height:1.4em}
+</style>
+<aside class="panel" aria-label="Create">
+<div id="occWrap"><h3>1. Occasion</h3><div class="chips" id="occ"></div></div>
+<div><h3 id="dTitle">2. Design</h3><div class="thumbs" id="thumbs"></div></div>
+<div id="gwrap"><h3>Your news</h3><div class="chips" id="gen"></div></div>
+<div class="fields">
+<h3 id="mTitle">3. Your message</h3>
+<label>Top line<input type="text" id="iKick" maxlength="40"></label>
+<label>Headline<input type="text" id="iHead" maxlength="48"></label>
+<label>Hidden surprise <small>under the foil</small><input type="text" id="iRev" maxlength="24"></label>
+<label>Hidden small line <small>a date, a place</small><input type="text" id="iSub" maxlength="40"></label>
+<label>Signed<input type="text" id="iSig" maxlength="32"></label>
+</div>
+<div class="row" style="justify-content:flex-start">
+<button class="btn" id="make" type="button">Get my link</button>
+<button class="btn ghost" id="try" type="button">Try it as the recipient</button>
+</div>
+<div class="out" id="out" hidden>
+<input type="text" id="link" readonly aria-label="Your card link">
+<div class="row" style="justify-content:flex-start">
+<button class="btn" id="copy" type="button">Copy link</button>
+<button class="btn ghost" id="share" type="button">Share</button>
+</div>
+<p class="ok" id="ok" aria-live="polite"></p>
+</div>
+</aside>
+</main>
+<canvas id="fx"></canvas>
+
+<script>
+{
+/* ---------- drawing helpers (viewBox 400x640) ---------- */
+const F=(x,y,r,p,c,n=5,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot})">${Array.from({length:n},(_,i)=>`<ellipse cy="${-r*.55}" rx="${r*.4}" ry="${r*.58}" fill="${p}" transform="rotate(${i*360/n})"/>`).join('')}<circle r="${r*.3}" fill="${c}"/></g>`;
+const PE=(x,y,r,a,b,c)=>F(x,y,r,a,b,7)+F(x,y,r*.7,b,b,6,25)+F(x,y,r*.42,c,'#f3c27a',5,10);
+const L=(x,y,l,rot,c)=>`<path d="M0 0Q${l/2} ${-l*.32} ${l} 0Q${l/2} ${l*.32} 0 0Z" fill="${c}" transform="translate(${x} ${y}) rotate(${rot})"/>`;
+const S=(x,y,r,c,rot=0)=>{let d='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2+rot,q=i%2?r*.45:r;d+=(i?'L':'M')+(x+Math.cos(a)*q).toFixed(1)+' '+(y+Math.sin(a)*q).toFixed(1)}return`<path d="${d}Z" fill="${c}" stroke="${c}" stroke-width="${r*.18}" stroke-linejoin="round"/>`};
+const H=(x,y,s,c,rot=0)=>`<path d="M0 .35C-.5-.1-.25-.55 0-.25C.25-.55.5-.1 0 .35Z" fill="${c}" transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"/>`;
+const K=(x,y,s,c)=>`<path d="M0-1Q.12-.12 1 0Q.12.12 0 1Q-.12.12-1 0Q-.12-.12 0-1Z" fill="${c}" transform="translate(${x} ${y}) scale(${s})"/>`;
+const D=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const B=(x,y,r,c,len=60,sc='#b9a79c')=>`<g transform="translate(${x} ${y})"><path d="M0 ${r*1.2+4}q-7 ${len*.35} 3 ${len*.65}t-2 ${len*.35}" fill="none" stroke="${sc}" stroke-width="1.6"/><ellipse rx="${r}" ry="${r*1.18}" fill="${c}"/><path d="M-5 ${r*1.18+7}L0 ${r*1.18-2}L5 ${r*1.18+7}Z" fill="${c}"/><ellipse cx="${-r*.38}" cy="${-r*.45}" rx="${r*.16}" ry="${r*.3}" fill="#fff" opacity=".5" transform="rotate(20 ${-r*.38} ${-r*.45})"/></g>`;
+const C=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="-18" cy="4" r="14"/><circle cx="2" cy="-6" r="20"/><circle cx="22" cy="5" r="13"/><rect x="-32" y="4" width="66" height="15" rx="7.5"/></g>`;
+const O=(x,y,s,c,d,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M-30-50H-12Q0-38 12-50H30L50-30 38-15 28-22V30Q28 50 10 50H-10Q-28 50-28 30V-22L-38-15-50-30Z" fill="${c}"/>${H(0,8,26,d)}<rect x="-24" y="-58" width="8" height="16" rx="2" fill="#c9a27a"/><rect x="16" y="-58" width="8" height="16" rx="2" fill="#c9a27a"/></g>`;
+const R=(x,y,s,c,d,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><rect x="-4" y="14" width="8" height="34" rx="4" fill="${d}"/><circle cy="54" r="8" fill="${c}"/><circle r="19" fill="${c}"/><path d="M-19 0H19" stroke="${d}" stroke-width="6"/><circle cx="-6" cy="-8" r="4" fill="#fff" opacity=".6"/></g>`;
+const BE=(x,y,s,c,d,e)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="-30" cy="-30" r="15" fill="${c}"/><circle cx="30" cy="-30" r="15" fill="${c}"/><circle cx="-30" cy="-30" r="8" fill="${d}"/><circle cx="30" cy="-30" r="8" fill="${d}"/><circle r="42" fill="${c}"/><ellipse cy="14" rx="17" ry="13" fill="${d}"/><ellipse cy="8" rx="6" ry="4.5" fill="${e}"/><path d="M-5 17Q0 21 5 17" stroke="${e}" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-15" cy="-6" r="4" fill="${e}"/><circle cx="15" cy="-6" r="4" fill="${e}"/><circle cx="-26" cy="8" r="6" fill="#f4a3a3" opacity=".6"/><circle cx="26" cy="8" r="6" fill="#f4a3a3" opacity=".6"/></g>`;
+const P=(x,y,s,c,rot=0,m=1)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s*m} ${s})" fill="${c}"><ellipse cy="8" rx="11" ry="17"/><circle cx="-8" cy="-14" r="4.6"/><circle cx="-1" cy="-17.5" r="4"/><circle cx="5.5" cy="-16" r="3.5"/><circle cx="10" cy="-11.5" r="3"/><circle cx="12.5" cy="-5.5" r="2.6"/></g>`;
+const BW=(x,y,s,c,d)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6 4L-22 40L-12 36L-4 46Z M6 4L22 40L12 36L4 46Z" fill="${d}"/><path d="M0 0C-22-30-52-18-46 4C-40 24-18 16 0 0Z M0 0C22-30 52-18 46 4C40 24 18 16 0 0Z" fill="${c}"/><rect x="-9" y="-10" width="18" height="20" rx="7" fill="${d}"/></g>`;
+const BT=(x,y,s,c,d)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0L-44-24Q-50 0-44 24Z M0 0L44-24Q50 0 44 24Z" fill="${c}" stroke="${c}" stroke-width="6" stroke-linejoin="round"/><rect x="-9" y="-11" width="18" height="22" rx="5" fill="${d}"/><circle cx="-26" cy="-4" r="3" fill="${d}" opacity=".5"/><circle cx="26" cy="5" r="3" fill="${d}" opacity=".5"/></g>`;
+const FL=(x,y,s,rot,c)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M-11-62H11L9-14Q0-4-9-14Z" fill="${c}"/><path d="M-11-62H11L9-14Q0-4-9-14Z" fill="none" stroke="#a9884a" stroke-width="2"/><path d="M-10-62H10" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M0-8V34" stroke="#a9884a" stroke-width="2.4"/><ellipse cy="36" rx="13" ry="3.5" fill="#a9884a"/>${D(-3,-40,2,'#fff')}${D(3,-28,1.6,'#fff')}${D(-2,-20,1.3,'#fff')}</g>`;
+const RB=(x,y,r,cs,w=14)=>cs.map((c,i)=>`<path d="M${x-r+i*w} ${y}A${r-i*w} ${r-i*w} 0 0 1 ${x+r-i*w} ${y}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('');
+const EU=(x,y,l,rot,c1,c2)=>{let g=`<path d="M0 0Q${l*.5} ${-l*.12} ${l} 0" stroke="#7d9783" stroke-width="2.2" fill="none"/>`;for(let i=1;i<6;i++){const t=i/6*l;g+=`<ellipse cx="${t}" cy="${-12}" rx="9" ry="11" fill="${i%2?c1:c2}"/><ellipse cx="${t+6}" cy="${11}" rx="9" ry="11" fill="${i%2?c2:c1}"/>`}return`<g transform="translate(${x} ${y}) rotate(${rot})">${g}<ellipse cx="${l+6}" cy="0" rx="10" ry="12" fill="${c1}"/></g>`};
+const DB=(x,y,r)=>{let g=`<path d="M${x} 0V${y-r}" stroke="#d9c8f0" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r}" fill="#b9bfd0"/>`;const n=7;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const px=x-r+(i+.5)*2*r/n,py=y-r+(j+.5)*2*r/n;if((px-x)**2+(py-y)**2<(r-3)**2)g+=`<rect x="${px-r/n+1}" y="${py-r/n+1}" width="${2*r/n-2}" height="${2*r/n-2}" fill="${['#e8ebf3','#9aa1b8','#f9d6f1','#c9f0ff','#ffffff','#aab0c4'][(i*3+j*5)%6]}"/>`}return g+K(x-r*.4,y-r*.4,r*.35,'#fff')};
+const CK=(y0,rows,cols,c1,c2,amp,ph=0)=>{let g='';const w=400/cols;for(let r=0;r<rows;r++)for(let i=0;i<cols+1;i++){const x=i*w,off=Math.sin(i/cols*Math.PI*2+ph)*amp;g+=`<rect x="${x.toFixed(1)}" y="${(y0+r*w+off).toFixed(1)}" width="${w+.5}" height="${w+.5}" fill="${(i+r)%2?c1:c2}"/>`}return g};
+const MO=(x,y,r,c,bg)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x+r*.45}" cy="${y-r*.25}" r="${r*.85}" fill="${bg}"/>`;
+const scatter=(list,f)=>list.map(f).join('');
+/* fixed edge spots, outside the content zone */
+const EDGE=[[22,150],[378,175],[30,260],[372,300],[18,380],[382,420],[28,490],[370,515],[60,22],[150,18],[250,30],[345,18],[100,95],[300,100],[40,560],[130,610],[210,575],[290,615],[365,580],[85,530],[320,540]];
+
+/* ---------- designs ---------- */
+const DES={
+baby:[
+{n:'Wildflowers',f:'ff',bg:'#fff7ee',ink:'#4a2b22',acc:'#e0603f',circ:'#ffe4d3',foil:'gold',cf:['#f7a38a','#f3c24f','#f9c9d4','#8db58a'],
+ art:()=>L(-5,95,80,-35,'#8db58a')+L(30,20,70,35,'#a9c79a')+L(120,40,55,-15,'#a9c79a')+F(45,55,38,'#f7a38a','#f3c24f')+F(112,22,26,'#f9c9d4','#e0603f',6)+F(18,140,22,'#f3c24f','#e0603f')+L(405,100,75,215,'#8db58a')+L(300,10,60,10,'#a9c79a')+F(355,48,36,'#f9c9d4','#f3c24f',6)+F(285,22,22,'#f7a38a','#fff3d6')+F(385,140,20,'#f3c24f','#e0603f')
+ +L(20,640,85,-60,'#8db58a')+L(110,650,70,-100,'#a9c79a')+F(55,595,36,'#f3c24f','#e0603f')+F(128,628,24,'#f9c9d4','#f3c24f',6)+L(390,650,80,-120,'#8db58a')+F(342,598,40,'#f7a38a','#f3c24f')+F(268,630,24,'#f3c24f','#e0603f')+F(388,530,18,'#f9c9d4','#e0603f',6)+K(200,600,7,'#f3c24f')+K(170,30,6,'#f7a38a')+D(230,615,4,'#8db58a')},
+{n:'Little bear',f:'fb',bg:'#f6ece1',ink:'#5a3a28',acc:'#c0703f',circ:'#fde3cf',foil:'gold',cf:['#f6b8a8','#b9d6e8','#f3d27a','#c79a7a'],
+ art:()=>C(70,58,1,'#fff')+C(335,100,.8,'#fff')+B(290,28,20,'#f6b8a8',44)+B(330,48,16,'#b9d6e8',40)+BE(200,72,.95,'#c79a7a','#ecd2b8','#4a2e20')+K(110,110,6,'#f3d27a')+K(370,30,7,'#f3d27a')+D(30,130,4,'#f6b8a8')
+ +C(320,610,1.2,'#fff')+C(80,625,1,'#fff')+R(52,560,1,'#b9d6e8','#f3d27a',-35)+R(360,540,.9,'#f6b8a8','#f3d27a',30)+S(200,600,9,'#f3d27a')+S(150,618,6,'#f6b8a8')+S(255,612,6,'#b9d6e8')+D(380,300,4,'#f6b8a8')+D(20,330,4,'#b9d6e8')},
+{n:'Laundry line',f:'fb',bg:'#e7f5ef',ink:'#234a40',acc:'#2a8a74',circ:'#d2efe4',foil:'gold',cf:['#ffd36b','#ffb3c1','#9fd7f0','#2a8a74'],
+ art:()=>`<path d="M-10 28Q200 84 410 28" stroke="#7aa89a" stroke-width="2.4" fill="none"/>`+O(105,94,.62,'#ffd36b','#ff8fa3',-4)+O(200,103,.62,'#ffffff','#9fd7f0')+O(295,94,.62,'#9fd7f0','#ffd36b',4)+K(40,95,7,'#ffd36b')+K(362,110,6,'#ffb3c1')
+ +R(58,580,1.2,'#ffb3c1','#ffd36b',-30)+R(345,590,1.2,'#9fd7f0','#ffd36b',28)+H(200,605,40,'#ffb3c1')+D(140,620,5,'#ffd36b')+D(260,622,5,'#9fd7f0')+D(25,300,4,'#ffb3c1')+D(378,360,4,'#ffd36b')+K(30,480,6,'#9fd7f0')},
+{n:'Happy pop',f:'fs',bg:'#ffe2ef',ink:'#3a1030',acc:'#ff2f86',circ:'#eaffb0',foil:'holo',cf:['#c6f432','#ff6fae','#ff9f2e','#6ec6ff'],
+ art:()=>scatter(EDGE,([x,y],i)=>[S(x,y,13,'#c6f432',i),H(x,y,30,'#ff6fae',i*20),S(x,y,10,'#ff9f2e'),H(x,y,24,'#6ec6ff',-i*15),K(x,y,9,'#ff2f86')][i%5])+`<path d="M0 120Q50 95 100 120T200 120T300 120T400 120" stroke="#ff6fae" stroke-width="6" fill="none" opacity=".7"/><path d="M0 548Q50 523 100 548T200 548T300 548T400 548" stroke="#c6f432" stroke-width="6" fill="none"/>`},
+{n:'Over the moon',f:'ff',bg:'#1f2b5c',ink:'#fff6e0',acc:'#ffd66b',circ:'#2e3f7c',foil:'silver',cf:['#ffd66b','#ffffff','#9fb6ff','#ffb8d0'],
+ art:()=>MO(318,70,42,'#ffe8a3','#1f2b5c')+scatter(EDGE,([x,y],i)=>i%3?K(x,y,i%2?6:4,'#fff'):S(x,y,7,'#ffe8a3'))+C(70,80,.9,'#2e3f7c')+C(90,612,1.4,'#2e3f7c')+C(310,622,1.6,'#34468a')+C(220,600,.9,'#2e3f7c')}
+],
+gender:[
+{n:'Balloons',f:'fb',bg:'#fffaf6',ink:'#3b2f3a',circ:'#f4eef7',foil:'gold',
+ art:()=>B(48,58,26,'#f7a8c8',58)+B(98,38,20,'#a8cdf5',56)+B(140,62,15,'#ffd98a',40)+B(352,56,26,'#a8cdf5',58)+B(302,36,20,'#f7a8c8',56)+B(262,64,15,'#ffd98a',40)
+ +scatter([[40,580],[90,615],[150,595],[210,625],[260,590],[320,620],[370,585],[25,520],[378,500],[20,300],[380,330]],([x,y],i)=>D(x,y,5+i%3*2,['#f7a8c8','#a8cdf5','#ffd98a'][i%3]))},
+{n:'Bows or bowties',f:'ff',bg:'#fdf4f6',ink:'#3a2a33',circ:'#f6edf3',foil:'rose',
+ art:()=>BW(105,70,1.05,'#f48fb7','#e2659a')+BT(295,70,1,'#6aa6e8','#3f7fc9')+`<text x="200" y="80" text-anchor="middle" font-family="Dancing Script" font-weight="700" font-size="30" fill="#b09aa6">or</text>`
+ +scatter([[35,585],[95,612],[160,592],[240,618],[305,590],[368,612],[30,240],[372,280],[25,420],[375,450]],([x,y],i)=>i%2?H(x,y,26,'#f48fb7',i*10):D(x,y,6,'#6aa6e8'))},
+{n:'Tiny feet',f:'fb',bg:'#f3f6ff',ink:'#2f3350',circ:'#e9ecfa',foil:'silver',
+ art:()=>P(40,108,1,'#f7a8c8',30)+P(70,70,1,'#f7a8c8',20,-1)+P(118,48,1,'#f7a8c8',55)+P(360,108,1,'#9cc4f2',-30,-1)+P(330,70,1,'#9cc4f2',-20)+P(282,48,1,'#9cc4f2',-55,-1)
+ +P(60,612,1,'#9cc4f2',150)+P(105,585,1,'#9cc4f2',140,-1)+P(340,612,1,'#f7a8c8',-150,-1)+P(295,585,1,'#f7a8c8',-140)+H(200,605,34,'#d9c6f0')+K(200,40,8,'#d9c6f0')},
+{n:'Pastel garden',f:'ff',bg:'#fffaf2',ink:'#3f3330',circ:'#f7f0ea',foil:'gold',
+ art:()=>L(-5,110,80,-40,'#b5cfa8')+L(60,15,60,30,'#c9dcbd')+F(40,52,36,'#f7b6cc','#ffd98a',6)+F(108,26,24,'#aac8f0','#ffd98a')+F(20,150,18,'#ffd98a','#f7b6cc')+L(405,110,80,220,'#b5cfa8')+F(360,52,36,'#aac8f0','#ffd98a',6)+F(292,26,24,'#f7b6cc','#ffd98a')+F(380,150,18,'#ffd98a','#aac8f0')
+ +L(10,650,80,-70,'#b5cfa8')+F(55,598,34,'#aac8f0','#ffd98a',6)+F(130,628,22,'#f7b6cc','#ffd98a')+L(390,650,80,-110,'#b5cfa8')+F(345,598,34,'#f7b6cc','#ffd98a',6)+F(270,628,22,'#aac8f0','#ffd98a')+K(200,610,7,'#ffd98a')},
+{n:'Retro check',f:'fs',bg:'#ffffff',ink:'#2a1f3d',circ:'#f5f0ff',foil:'holo',
+ art:()=>CK(-30,3,10,'#ff8fc0','#ffffff',12)+CK(552,3,10,'#8fc4ff','#ffffff',12,1.5)+S(40,140,12,'#ffd166')+S(365,150,10,'#ffd166')+K(30,470,9,'#ff8fc0')+K(372,440,9,'#8fc4ff')}
+],
+bride:[
+{n:'Peony blush',f:'ff',bg:'#fff6f3',ink:'#4a2a2e',acc:'#c2546b',circ:'#fbe4e6',foil:'rose',cf:['#f3b3bf','#fbe1e4','#9db896','#f3c27a'],
+ art:()=>L(0,120,85,-40,'#9db896')+L(80,10,70,25,'#b6cdb0')+PE(50,55,46,'#ec9fae','#f3b3bf','#fbe1e4')+PE(130,20,26,'#f3b3bf','#fbe1e4','#fff')+L(400,120,85,220,'#9db896')+PE(352,60,42,'#f3b3bf','#f7c9d1','#fff')+F(282,20,20,'#fbe1e4','#f3c27a',6)
+ +L(30,650,90,-70,'#9db896')+PE(62,600,44,'#f3b3bf','#f7c9d1','#fff')+L(370,650,90,-110,'#9db896')+PE(340,598,48,'#ec9fae','#f3b3bf','#fbe1e4')+F(250,628,22,'#fbe1e4','#f3c27a',6)+K(190,612,6,'#e5b25d')+K(25,330,5,'#e5b25d')+K(378,300,5,'#e5b25d')},
+{n:'Cheers',f:'ff',bg:'#fbf3e4',ink:'#3d2f1f',acc:'#a27a2c',circ:'#f4e6c6',foil:'gold',cf:['#e5c06b','#fff','#f2d9a2','#c9a24c'],
+ art:()=>FL(178,92,1.05,-16,'#f6e2a6')+FL(222,92,1.05,16,'#f6e2a6')+K(200,18,8,'#e5b25d')+K(150,40,5,'#e5b25d')+K(252,36,6,'#e5b25d')
+ +scatter(EDGE,([x,y],i)=>i%3?D(x,y,3+i%3*2,'#e5c06b'):K(x,y,7,'#c9a24c'))+`<path d="M60 612Q200 570 340 612" stroke="#e5c06b" stroke-width="2" fill="none" stroke-dasharray="2 8" stroke-linecap="round"/>`},
+{n:'Eucalyptus',f:'ff',bg:'#f2f5ef',ink:'#2f3e33',acc:'#577a5f',circ:'#e0eadb',foil:'silver',cf:['#9fb8a2','#c9d8c5','#ffffff','#7d9783'],
+ art:()=>EU(-10,40,150,15,'#9fb8a2','#c2d4c0')+EU(410,40,150,165,'#9fb8a2','#c2d4c0')+EU(20,130,90,-20,'#b4c9b3','#9fb8a2')+EU(-10,610,160,-12,'#9fb8a2','#c2d4c0')+EU(410,610,160,192,'#9fb8a2','#c2d4c0')+K(200,600,6,'#9fb8a2')},
+{n:'Groovy',f:'fs',bg:'#fff1df',ink:'#3d1a3a',acc:'#e23f75',circ:'#ffe0cc',foil:'holo',cf:['#ff6f91','#ff9f45','#ffd166','#b57edc'],
+ art:()=>RB(200,118,140,['#b57edc','#ff6f91','#ff9f45','#ffd166'],16)+F(40,60,30,'#fff','#ff9f45',8)+F(360,70,26,'#fff','#ff6f91',8)
+ +`<path d="M-10 560Q60 520 120 560T250 560T410 550V650H-10Z" fill="#ff9f45"/><path d="M-10 595Q80 560 160 595T320 590T410 585V650H-10Z" fill="#ff6f91"/>`+F(80,610,22,'#fff','#ffd166',8)+F(320,615,20,'#fff','#b57edc',8)+F(375,330,14,'#ffd166','#ff6f91',8)+F(22,280,14,'#b57edc','#ffd166',8)},
+{n:'Disco night',f:'fs',bg:'#2a1840',ink:'#fff3fb',acc:'#ff8fd8',circ:'#3d2560',foil:'silver',cf:['#ff8fd8','#c9f0ff','#ffffff','#ffd166'],
+ art:()=>DB(200,62,46)+scatter(EDGE,([x,y],i)=>i%3?K(x,y,i%2?7:4,['#ff8fd8','#c9f0ff','#ffd166'][i%3]):S(x,y,7,'#ff8fd8'))+`<path d="M-10 590Q100 560 200 590T410 585" stroke="#ff8fd8" stroke-width="3" fill="none"/><path d="M-10 615Q100 585 200 615T410 610" stroke="#c9f0ff" stroke-width="3" fill="none"/>`}
+]};
+const OCC={
+ baby:{name:'Baby announcement',kick:'A little news for you',head:'Something tiny is on the way',rev:'Baby!',sub:'Arriving June 2027',sig:'Love, Anna & Mark'},
+ gender:{name:'Gender reveal',kick:'Are you ready?',head:'Pink or blue?',rev:"It's a girl!",sub:"We can't wait to meet her",sig:'The Millers'},
+ bride:{name:'Bridesmaid proposal',kick:'I have a question…',head:'Scratch to find out',rev:'Be my bridesmaid?',sub:'Sept 12, 2027',sig:'xo, Chloe'}
+};
+const GEN={girl:{acc:'#e8508f',cf:['#f7a8c8','#ff6fae','#ffffff','#ffd98a'],rev:"It's a girl!",sub:"We can't wait to meet her"},boy:{acc:'#3a86e0',cf:['#a8cdf5','#3a86e0','#ffffff','#ffd98a'],rev:"It's a boy!",sub:"We can't wait to meet him"}};
+const FOIL={gold:[['#b8862b','#f6dd8a','#c99a3a','#fbe7a1','#a77420'],'#6b4a12'],silver:[['#8d949c','#eef1f4','#a7aeb6','#f7f8fa','#7f868e'],'#454b53'],rose:[['#c98a7c','#f6d3c8','#d49b8c','#fbe2da','#b7766a'],'#6e3a30'],holo:[['#ffb3e6','#b5f0ff','#e8ffb0','#d7b8ff','#ffc9a8'],'#6b3a7a']};
+const foilCss=k=>`linear-gradient(135deg,${FOIL[k][0].join(',')})`;
+
+/* ---------- state ---------- */
+const $=id=>document.getElementById(id);
+const qs=new URLSearchParams(location.search);
+const only=OCC[qs.get('o')]?qs.get('o'):null;
+const st={o:only||'baby',d:0,g:'girl',...pick(only||'baby')};
+function pick(o){const t=OCC[o];return{k:t.kick,h:t.head,r:t.rev,s:t.sub,n:t.sig}}
+const des=()=>DES[st.o][st.d]||DES[st.o][0];
+const accOf=d=>st.o==='gender'?GEN[st.g].acc:d.acc;
+const cfOf=d=>st.o==='gender'?GEN[st.g].cf:d.cf;
+
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const dec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(s);return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))};
+const clip=(v,n)=>String(v??'').slice(0,n);
+
+/* ---------- render ---------- */
+const card=$('card'),field=$('field'),foil=$('foil'),fx=$('fx');
+function drawCard(){
+ const d=des();
+ card.style.setProperty('--c-bg',d.bg);card.style.setProperty('--c-ink',d.ink);card.style.setProperty('--c-acc',accOf(d));card.style.setProperty('--c-circ',d.circ);
+ $('art').innerHTML=d.art();
+ $('head').className='head '+d.f;$('rev').className='rev '+d.f;
+ $('kick').textContent=st.k;$('head').textContent=st.h;$('rev').textContent=st.r;$('sub').textContent=st.s;$('sig').textContent=st.n;
+ const len=Math.max(...st.r.split(' ').map(w=>w.length),st.r.length/2);
+ $('rev').style.fontSize=(len<=6?11:len<=9?9.5:len<=12?8:6.8)+'cqw';
+ document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('rcp')?d.bg:'#fff4ec';
+ const bs=document.body.style;if(document.body.classList.contains('rcp')){bs.background=d.bg;bs.setProperty('--ink',d.ink);bs.setProperty('--soft',d.ink+'b3');bs.setProperty('--line',d.ink+'55')}else{bs.background='';['--ink','--soft','--line'].forEach(v=>bs.removeProperty(v))}
+}
+function drawPanel(){
+ $('occWrap').hidden=!!only;
+ if(only){$('dTitle').textContent='1. Design';$('mTitle').textContent='2. Your message'}
+ $('occ').innerHTML=Object.keys(OCC).map(k=>`<button type="button" data-o="${k}" aria-pressed="${k===st.o}">${OCC[k].name}</button>`).join('');
+ $('thumbs').innerHTML=DES[st.o].map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${i===st.d}"><span class="mini" style="background:${d.bg}"><svg viewBox="0 0 400 640" aria-hidden="true">${d.art()}</svg><i style="background:${foilCss(d.foil)}"></i></span>${d.n}</button>`).join('');
+ $('gwrap').hidden=st.o!=='gender';
+ $('gen').innerHTML=['girl','boy'].map(g=>`<button type="button" data-g="${g}" aria-pressed="${g===st.g}">It's a ${g}</button>`).join('');
+ $('iKick').value=st.k;$('iHead').value=st.h;$('iRev').value=st.r;$('iSub').value=st.s;$('iSig').value=st.n;
+}
+function save(){try{localStorage.setItem('rc-draft-'+(only||'all'),JSON.stringify(st))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem('rc-draft-'+(only||'all'))||'null');if(v&&OCC[v.o]&&(!only||v.o===only))Object.assign(st,v)}catch(e){}}
+
+/* ---------- foil + scratch ---------- */
+let ctx,done=false,down=false,last=null,moves=0;
+function paint(){
+ const r=foil.getBoundingClientRect();if(!r.width)return;
+ const dpr=devicePixelRatio||1,w=r.width,h=r.height,[cs,tc]=FOIL[des().foil];
+ foil.width=w*dpr;foil.height=h*dpr;ctx=foil.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const g=ctx.createLinearGradient(0,0,w,h);cs.forEach((c,i)=>g.addColorStop(i/(cs.length-1),c));
+ ctx.globalCompositeOperation='source-over';ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='rgba(255,255,255,.6)';
+ for(let i=0;i<60;i++){const x=Math.random()*w,y=Math.random()*h,s=Math.random()*2.2+.6;ctx.beginPath();ctx.moveTo(x,y-s*2.2);ctx.quadraticCurveTo(x,y,x+s*2.2,y);ctx.quadraticCurveTo(x,y,x,y+s*2.2);ctx.quadraticCurveTo(x,y,x-s*2.2,y);ctx.quadraticCurveTo(x,y,x,y-s*2.2);ctx.fill()}
+ ctx.fillStyle=tc;ctx.globalAlpha=.75;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font=`800 ${Math.round(w/9)}px Nunito,sans-serif`;ctx.fillText('SCRATCH',w/2,h/2-w/14);ctx.fillText('ME',w/2,h/2+w/14);ctx.globalAlpha=1;
+ ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=w/6.5;
+ done=false;field.classList.remove('done');$('hint').textContent='Scratch the circle with your finger';
+}
+const pt=e=>{const r=foil.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+function scratch(p){if(!ctx)return;ctx.beginPath();ctx.moveTo((last||p).x+.01,(last||p).y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;if(++moves%6===0)check()}
+function check(){
+ if(done||!ctx)return;const {width:w,height:h}=foil,a=ctx.getImageData(0,0,w,h).data;let c=0,n=0;
+ for(let y=0;y<h;y+=6)for(let x=0;x<w;x+=6){const dx=x-w/2,dy=y-h/2;if(dx*dx+dy*dy>(w/2)**2*.8)continue;n++;if(a[(y*w+x)*4+3]<40)c++}
+ if(n&&c/n>.6){done=true;field.classList.add('done');$('hint').textContent='Surprise!';burst()}
+}
+foil.addEventListener('pointerdown',e=>{if(done)return;down=true;last=null;try{foil.setPointerCapture(e.pointerId)}catch(_){}scratch(pt(e))});
+foil.addEventListener('pointermove',e=>{if(down&&!done)scratch(pt(e))});
+['pointerup','pointercancel','pointerleave'].forEach(t=>foil.addEventListener(t,()=>{down=false;last=null;check()}));
+
+function burst(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const c=fx.getContext('2d'),dpr=devicePixelRatio||1,W=innerWidth,Hh=innerHeight;fx.width=W*dpr;fx.height=Hh*dpr;c.setTransform(dpr,0,0,dpr,0,0);
+ const r=field.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,cols=cfOf(des());
+ const ps=Array.from({length:180},()=>{const a=Math.random()*Math.PI*2,v=Math.random()*10+4;return{x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-6,s:Math.random()*7+4,r:Math.random()*6,vr:Math.random()*.3-.15,col:cols[Math.floor(Math.random()*cols.length)],h:Math.random()<.25}});
+ const step=()=>{c.clearRect(0,0,W,Hh);let alive=0;
+  for(const p of ps){p.vy+=.3;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<Hh+20){alive++;c.save();c.translate(p.x,p.y);c.rotate(p.r);c.fillStyle=p.col;if(p.h){c.beginPath();c.arc(0,0,p.s/2.4,0,7);c.fill()}else c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);c.restore()}}
+  if(alive)requestAnimationFrame(step);else c.clearRect(0,0,W,Hh)};
+ step();
+}
+
+/* ---------- events ---------- */
+function refresh(all){if(all)drawPanel();drawCard();paint();save();$('out').hidden=true}
+$('occ').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;st.o=b.dataset.o;st.d=0;Object.assign(st,pick(st.o));if(st.o==='gender')Object.assign(st,{r:GEN[st.g].rev,s:GEN[st.g].sub});refresh(1)});
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;st.d=+b.dataset.d;refresh(1)});
+$('gen').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;st.g=b.dataset.g;st.r=GEN[st.g].rev;st.s=GEN[st.g].sub;refresh(1)});
+[['iKick','k'],['iHead','h'],['iRev','r'],['iSub','s'],['iSig','n']].forEach(([i,k])=>$(i).addEventListener('input',e=>{st[k]=e.target.value;drawCard();save();$('out').hidden=true}));
+$('again').addEventListener('click',paint);
+const payload=()=>({o:st.o,d:st.d,g:st.g,k:st.k,h:st.h,r:st.r,s:st.s,n:st.n});
+$('make').addEventListener('click',()=>{
+ const url=location.origin+location.pathname+'#c='+enc(payload());
+ $('link').value=url;$('out').hidden=false;$('ok').textContent='Your link is ready. Send it to your person.';
+ $('share').hidden=!navigator.share;
+});
+$('copy').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText($('link').value);$('ok').textContent='Copied. Paste it into a text or a chat.'}
+ catch(e){$('link').select();$('ok').textContent='Select the link and copy it.'}
+});
+$('share').addEventListener('click',async()=>{try{await navigator.share({title:'A little surprise for you',text:'Scratch to reveal 🎁',url:$('link').value})}catch(e){}});
+$('try').addEventListener('click',()=>{document.body.classList.add('rcp','fromEd');drawCard();paint();scrollTo(0,0)});
+$('back').addEventListener('click',()=>{document.body.classList.remove('rcp','fromEd');drawCard();paint()});
+
+/* ---------- start ---------- */
+const m=location.hash.match(/^#c=([\w-]+)/);
+if(m){try{const v=dec(m[1]);if(OCC[v.o]){st.o=v.o;st.d=Math.min(4,Math.max(0,+v.d||0));st.g=v.g==='boy'?'boy':'girl';st.k=clip(v.k,40);st.h=clip(v.h,48);st.r=clip(v.r,24);st.s=clip(v.s,40);st.n=clip(v.n,32);document.body.classList.add('rcp')}}catch(e){}}
+else load();
+drawPanel();drawCard();
+const ro=new ResizeObserver(()=>{if(!done)paint()});ro.observe(field);
+document.fonts&&document.fonts.ready.then(()=>{if(!done)paint()});
+}
+</script>
+</body>
+</html>
